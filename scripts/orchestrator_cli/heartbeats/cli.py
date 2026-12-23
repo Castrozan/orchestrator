@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from dataclasses import replace
 from pathlib import Path
 
 from ..document_fields import InvalidPeerDocument
+from ..multiplexers.current import own_pane
 from ..peer_messenger import (
     PeerAddress,
     PeerMessageFailure,
@@ -100,7 +100,7 @@ def command_file(arguments: argparse.Namespace, directory: Path) -> int:
     require_unreleased_filer()
     heartbeat = parsed_heartbeat(sys.stdin.read())
     requester = sender_name(arguments.sender)
-    pane = os.environ.get("HERDR_PANE_ID")
+    pane = own_pane()
     name = heartbeat_name(" ".join(filter(None, [requester, pane])))
     author = HeartbeatAuthor(name, requester, pane, arguments.reply_host, arguments.to)
     entry = indexed_entry(arguments.to, author, heartbeat)

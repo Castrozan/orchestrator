@@ -2,7 +2,7 @@ import json
 from datetime import datetime, timedelta, timezone
 
 from orchestration_test_support import heartbeat_text, run_orchestrator
-from orchestrator_cli.heartbeats import status_cli
+from orchestrator_cli.multiplexers.herdr import HerdrMultiplexer
 from orchestrator_cli.record_store import state_directory
 from orchestrator_cli.session_messages import cli as session_message_cli
 
@@ -76,7 +76,11 @@ def age_heartbeat(name, minutes):
 
 
 def status_output(monkeypatch, capsys, pane_statuses):
-    monkeypatch.setattr(status_cli, "pane_agent_status", pane_statuses.get)
+    monkeypatch.setattr(
+        HerdrMultiplexer,
+        "agent_status",
+        lambda _, pane_id: pane_statuses.get(pane_id),
+    )
     capsys.readouterr()
     assert (
         run_orchestrator(

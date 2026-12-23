@@ -3,6 +3,8 @@ import socket
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from orchestrator_cli.multiplexers import herdr_feed
+from orchestrator_cli.multiplexers.herdr import HerdrMultiplexer
 from orchestrator_cli.watch import workspace_watch
 
 BEGINNING = datetime(2026, 11, 8, 9, 0, tzinfo=timezone.utc)
@@ -14,8 +16,8 @@ class WatchHarness:
         self.sockets = []
         self.watch_ends = []
         monkeypatch.setattr(workspace_watch, "current_time", lambda: self.now)
-        monkeypatch.setattr(workspace_watch, "workspace_panes", lambda _: panes)
-        monkeypatch.setattr(workspace_watch, "subscribed_socket", self.subscribed)
+        monkeypatch.setattr(herdr_feed, "workspace_panes", lambda _: panes)
+        monkeypatch.setattr(herdr_feed, "subscribed_socket", self.subscribed)
         self.reports = tmp_path / "reports"
         self.decisions = tmp_path / "decisions"
         self.reports.mkdir()
@@ -23,7 +25,8 @@ class WatchHarness:
         self.watch = workspace_watch.WorkspaceWatch(
             workspace_watch.WatchConfiguration(
                 "wW", self.reports, self.decisions, 15, followed, own
-            )
+            ),
+            HerdrMultiplexer(),
         )
         self.start_lines = self.watch.start()
         assert self.watch.next_lines() == []
@@ -149,7 +152,8 @@ def test_a_restarted_watch_resumes_from_the_durable_answer_time(harness):
     restarted = workspace_watch.WorkspaceWatch(
         workspace_watch.WatchConfiguration(
             "wW", first.reports, first.decisions, 15, frozenset(), None
-        )
+        ),
+        HerdrMultiplexer(),
     )
     restarted.start()
     assert restarted.next_lines() == [

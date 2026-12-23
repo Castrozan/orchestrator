@@ -1,4 +1,5 @@
 from orchestrator_cli.heartbeats.session_index import entries_of
+from orchestrator_cli.multiplexers.port import Pane
 from orchestrator_cli.releases.released_sessions import (
     release_directory,
     standing_releases,
@@ -26,8 +27,7 @@ def test_the_session_is_told_before_its_pane_moves_and_a_placed_pane_stays(
 def test_a_release_records_every_pane_and_the_conversation_of_the_session(
     scenario, live_panes
 ):
-    session = {"kind": "id", "value": "conversation-1"}
-    live_panes[RELEASED_PANE] = {"pane_id": "wL:p4", "agent_session": session}
+    live_panes[RELEASED_PANE] = Pane("wL:p4", "conversation-1")
     assert scenario.handover() == 0
     (release,) = records(release_directory())
     assert release["panes"] == ["wL:p4", RELEASED_PANE]
@@ -56,11 +56,10 @@ def test_taking_a_session_back_lets_it_file_again_and_restores_its_heartbeat(sce
 def test_a_session_taken_back_from_another_pane_gets_its_old_heartbeat_restored(
     scenario, live_panes
 ):
-    session = {"kind": "id", "value": "conversation-1"}
-    live_panes[RELEASED_PANE] = {"pane_id": RELEASED_PANE, "agent_session": session}
+    live_panes[RELEASED_PANE] = Pane(RELEASED_PANE, "conversation-1")
     assert scenario.file_heartbeat(state="working") == 0
     assert scenario.handover() == 0
-    live_panes["wL:p4"] = {"pane_id": "wL:p4", "agent_session": session}
+    live_panes["wL:p4"] = Pane("wL:p4", "conversation-1")
     arguments = ["wL:p4", "--take-back", "--for", ORCHESTRATOR]
     arguments += ["--heartbeats-dir", str(scenario.reports)]
     assert scenario.run(scenario.cards, *arguments, command="handover") == 0

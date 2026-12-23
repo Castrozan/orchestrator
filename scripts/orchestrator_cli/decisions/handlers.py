@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ..document_fields import InvalidPeerDocument
+from ..multiplexers.current import own_pane
 from ..peer_messenger import (
     PeerAddress,
     notify_after_save,
@@ -65,9 +65,7 @@ def command_file(arguments: argparse.Namespace, decision_directory: Path) -> int
     require_unreleased_filer()
     document = read_card_document(arguments.card)
     requester = sender_name(arguments.sender)
-    author = CardAuthor(
-        requester, os.environ.get("HERDR_PANE_ID"), arguments.reply_host, arguments.to
-    )
+    author = CardAuthor(requester, own_pane(), arguments.reply_host, arguments.to)
     card = new_decision_card(document, author)
     saved_path = save_record(decision_directory, card["id"], card)
     print(card["id"])

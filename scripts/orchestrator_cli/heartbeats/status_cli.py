@@ -6,8 +6,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ..document_fields import InvalidPeerDocument
+from ..multiplexers.current import current_multiplexer
+from ..multiplexers.port import UNKNOWN_STATUS
 from ..peer_messenger import PeerMessageFailure, sender_name
-from ..watch.herdr_events import UNKNOWN_STATUS, pane_agent_status
 from .session_index import (
     closed_entry,
     entries_of,
@@ -52,7 +53,9 @@ def add_close_parser(subcommands) -> None:
 def pane_status(entry: dict) -> str:
     if entry["host"]:
         return f"on {entry['host']}"
-    return pane_agent_status(entry["pane"]) if entry["pane"] else UNKNOWN_STATUS
+    if not entry["pane"]:
+        return UNKNOWN_STATUS
+    return current_multiplexer().agent_status(entry["pane"])
 
 
 def session_status(entry: dict) -> SessionStatus:

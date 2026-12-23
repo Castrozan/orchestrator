@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from pathlib import Path
 
 from ..document_fields import current_timestamp
+from ..multiplexers.current import current_multiplexer, own_pane
 from ..peer_messenger import PeerMessageFailure, peer_pane
 from ..record_store import all_records, state_directory
-from ..watch.herdr_events import live_pane
 
 FILING_REFUSAL = (
     "{orchestrator} released this session to Lucas on {released_at}: he drives it "
@@ -35,20 +34,13 @@ def release_directory() -> Path:
     return state_directory("orchestrator-releases")
 
 
-def harness_session_identifier(pane: dict) -> str | None:
-    agent_session = pane.get("agent_session")
-    if isinstance(agent_session, dict) and agent_session.get("kind") == "id":
-        return agent_session.get("value") or None
-    return None
-
-
 def identity_of_pane(pane_id: str) -> SessionIdentity:
-    pane = live_pane(pane_id)
+    pane = current_multiplexer().live_pane(pane_id)
     if pane is None:
         return SessionIdentity(frozenset({pane_id}))
     return SessionIdentity(
-        frozenset({pane_id, pane.get("pane_id") or pane_id}),
-        harness_session_identifier(pane),
+        frozenset({pane_id, pane.pane_id}),
+        pane.session_identifier,
     )
 
 
@@ -104,7 +96,7 @@ def released_panes() -> frozenset[str]:
 
 def releases_of_filer() -> list[dict]:
     releases = standing_releases()
-    pane_id = os.environ.get("HERDR_PANE_ID")
+    pane_id = own_pane()
     if not releases or not pane_id:
         return []
     return releases_of(SessionIdentity(frozenset({pane_id})), releases) or releases_of(

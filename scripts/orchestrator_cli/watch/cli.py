@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 from pathlib import Path
 
+from ..multiplexers.current import current_multiplexer, own_pane
+from ..multiplexers.port import MultiplexerUnavailable
 from ..record_store import state_directory
-from .herdr_events import HerdrUnavailable
 from .workspace_watch import WatchConfiguration, WorkspaceWatch
 
 DEFAULT_TIMEOUT_MINUTES = 10.0
@@ -22,11 +22,16 @@ def positive_minutes(value: str) -> float:
 def add_parser(subcommands) -> None:
     watch = subcommands.add_parser(
         "watch",
-        help="stream one line per sub-session event in a herdr workspace; "
+        help="stream one line per sub-session event in a workspace; "
         "a session quiet past its timeout prints TIMEOUT until it answers, "
         "except while it waits only on cards escalated to the human",
     )
-    watch.add_argument("--workspace", required=True, help="herdr workspace id")
+    watch.add_argument(
+        "--workspace",
+        required=True,
+        help="the workspace holding the sub-sessions: a herdr workspace id, or a Rex "
+        "session id or label",
+    )
     watch.add_argument(
         "--pane",
         action="append",
@@ -61,15 +66,18 @@ def command_watch(arguments: argparse.Namespace) -> int:
             Path(arguments.decisions_dir),
             arguments.timeout_minutes,
             frozenset(arguments.panes),
-            os.environ.get("HERDR_PANE_ID"),
-        )
+            own_pane(),
+        ),
+        current_multiplexer(),
     )
     try:
         print_lines(workspace_watch.start())
         while True:
             print_lines(workspace_watch.next_lines())
-    except HerdrUnavailable as failure:
+    except MultiplexerUnavailable as failure:
         print(f"orchestrator watch: {failure}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         return 0
+    finally:
+        workspace_watch.close()

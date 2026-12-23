@@ -18,6 +18,8 @@ from ..heartbeats.session_index import (
     reopened_entry,
     save_entry,
 )
+from ..multiplexers.current import current_multiplexer
+from ..multiplexers.port import MultiplexerUnavailable
 from ..peer_messenger import (
     PeerAddress,
     PeerMessageFailure,
@@ -33,7 +35,6 @@ from ..releases.released_sessions import (
     standing_releases,
     taken_back_release,
 )
-from ..watch.herdr_events import HerdrUnavailable, move_pane_to_new_tab
 
 HANDOVER_REASON = "handed over to the human, who drives this session directly now"
 RELEASE_NOTICE = (
@@ -56,7 +57,7 @@ def add_parser(subcommands) -> None:
         "its heartbeat, refuse what it files from then on, and move its pane to a tab "
         "of its own",
     )
-    handover.add_argument("pane", help="the sub-session's herdr pane id")
+    handover.add_argument("pane", help="the sub-session's pane id")
     placement = handover.add_mutually_exclusive_group()
     placement.add_argument(
         "--no-move",
@@ -154,7 +155,8 @@ def hand_over(arguments: argparse.Namespace, orchestrator: str) -> None:
     )
     print(f"told {pane} that Lucas drives it now", flush=True)
     if not arguments.no_move:
-        print(f"moved {pane} to tab {move_pane_to_new_tab(pane, label)}")
+        tab = current_multiplexer().move_pane_to_new_tab(pane, label)
+        print(f"moved {pane} to tab {tab}")
 
 
 def take_back(arguments: argparse.Namespace, orchestrator: str) -> None:
@@ -190,7 +192,7 @@ def command_handover(arguments: argparse.Namespace) -> int:
             take_back(arguments, orchestrator)
         else:
             hand_over(arguments, orchestrator)
-    except (PeerMessageFailure, HerdrUnavailable, InvalidPeerDocument) as failure:
+    except (PeerMessageFailure, MultiplexerUnavailable, InvalidPeerDocument) as failure:
         print(f"orchestrator handover: {failure}", file=sys.stderr)
         return 1
     return 0

@@ -31,8 +31,9 @@ is unset. Local coordination records live under `$XDG_STATE_HOME` or `~/.local/s
 
 ## Coordinate a session
 
-For live coordination, run your agents in Herdr and install the A2A client and service.
-Check that `a2a list` shows both sessions. [Herdr](https://github.com/Castrozan/herdr) ·
+For live coordination, run your agents in a supported terminal multiplexer, Herdr or Rex, and install
+the A2A client and service. Every command finds the multiplexer it runs in. Check that `a2a list`
+shows both sessions. [Herdr](https://github.com/Castrozan/herdr) ·
 [A2A client and service](https://github.com/Castrozan/.dotfiles/tree/main/agent-harness/agent-to-agent-communication)
 
 From the orchestrator's session, adapt the [example brief](examples/brief.md) and use a target

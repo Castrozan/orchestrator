@@ -7,7 +7,8 @@ from orchestrator_cli.heartbeats.session_index import entries_of
 from orchestrator_cli.heartbeats.status import SessionStatus, pane_flags
 from orchestrator_cli.peer_messenger import PeerMessageFailure
 from orchestrator_cli.session_messages import cli as session_message_cli
-from orchestrator_cli.watch import herdr_events
+from orchestrator_cli.multiplexers import herdr, herdr_command
+from orchestrator_cli.multiplexers.herdr import HerdrMultiplexer
 from session_index_test_support import (
     ORCHESTRATOR,
     age_heartbeat,
@@ -124,15 +125,15 @@ def test_a_pane_is_flagged_only_when_it_contradicts_the_heartbeat(state, pane_st
     ],
 )
 def test_herdr_replies_map_to_one_pane_status(monkeypatch, reply, status):
-    monkeypatch.setattr(herdr_events, "pane_reply", lambda pane_id: reply)
-    assert herdr_events.pane_agent_status("wW:p4") == status
+    monkeypatch.setattr(herdr, "pane_reply", lambda pane_id: reply)
+    assert HerdrMultiplexer().agent_status("wW:p4") == status
 
 
 def test_herdr_reports_a_missing_pane_on_stderr_and_it_reads_as_gone(monkeypatch):
     missing = '{"error":{"code":"pane_not_found","message":"pane wZ:p9 not found"}}'
     completed = subprocess.CompletedProcess([], 1, stdout="", stderr=missing)
-    monkeypatch.setattr(herdr_events.subprocess, "run", lambda *_, **__: completed)
-    assert herdr_events.pane_agent_status("wZ:p9") == "gone"
+    monkeypatch.setattr(herdr_command.subprocess, "run", lambda *_, **__: completed)
+    assert HerdrMultiplexer().agent_status("wZ:p9") == "gone"
 
 
 def test_a_closed_session_leaves_the_round(

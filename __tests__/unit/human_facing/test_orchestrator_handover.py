@@ -2,8 +2,8 @@ import json
 from datetime import datetime, timezone
 
 from orchestration_test_support import file_card, heartbeat_text, run_orchestrator
-from orchestrator_cli.handover import cli as handover_cli
-from orchestrator_cli.watch.herdr_events import HerdrUnavailable
+from orchestrator_cli.multiplexers.herdr import HerdrMultiplexer
+from orchestrator_cli.multiplexers.port import MultiplexerUnavailable
 from orchestrator_cli.watch.session_timeouts import (
     SessionRecords,
     WatchedSession,
@@ -91,10 +91,10 @@ def test_a_failed_move_keeps_the_records_and_says_what_is_left(
     cards, reports = tmp_path / "cards", tmp_path / "reports"
     file_heartbeat(monkeypatch, reports)
 
-    def refuse(pane_id, label):
-        raise HerdrUnavailable("herdr did not move worker-pane")
+    def refuse(multiplexer, pane_id, label):
+        raise MultiplexerUnavailable("herdr did not move worker-pane")
 
-    monkeypatch.setattr(handover_cli, "move_pane_to_new_tab", refuse)
+    monkeypatch.setattr(HerdrMultiplexer, "move_pane_to_new_tab", refuse)
     assert handover(monkeypatch, cards, reports) == 1
     assert records(reports)[0]["state"] == "handed-over"
     assert "drives this session directly" in notifications[-1][2]

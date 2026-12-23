@@ -5,16 +5,15 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from ..multiplexers.port import AGENT_STATUSES, GONE_STATUS
 from ..round.markdown_table import clipped, markdown_table
 
 FRESH_STATES = frozenset({"working", "waiting"})
-HERDR_STATUSES = frozenset({"working", "idle", "done", "blocked"})
 EXPECTED_PANE_STATUSES = {
     "working": frozenset({"working"}),
     "waiting": frozenset({"working", "idle", "done"}),
     None: frozenset({"working"}),
 }
-GONE_STATUS = "gone"
 NO_HEARTBEAT_STATE = "no heartbeat"
 OPEN_HEADERS = ["Session", "State", "Pane", "Heard", "Doing", "Next", "Flags"]
 CLOSED_HEADERS = ["Session", "Closed", "Because"]
@@ -55,8 +54,8 @@ def pane_flags(status: SessionStatus) -> list[str]:
     if status.pane_status == GONE_STATUS:
         return ["pane gone"]
     state = status.heartbeat["state"] if status.heartbeat else None
-    expected = EXPECTED_PANE_STATUSES.get(state, HERDR_STATUSES)
-    if status.pane_status not in HERDR_STATUSES - expected:
+    expected = EXPECTED_PANE_STATUSES.get(state, AGENT_STATUSES)
+    if status.pane_status not in AGENT_STATUSES - expected:
         return []
     return [f"pane {status.pane_status} while {state or NO_HEARTBEAT_STATE}"]
 
