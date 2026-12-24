@@ -9,6 +9,7 @@ from .heartbeats import cli as heartbeat_cli
 from .heartbeats import status_cli
 from .learning import cli as learning_cli
 from .ledger import cli as ledger_cli
+from .main_session import cli as main_session_cli
 from .round import cli as round_cli
 from .session_messages import cli as session_message_cli
 from .user_model import cli as user_model_cli
@@ -25,6 +26,7 @@ COMMANDS = {
     "round": (round_cli.add_parser, round_cli.command_round),
     "handover": (handover_cli.add_parser, handover_cli.command_handover),
     "ledger": (ledger_cli.add_parser, ledger_cli.command_ledger),
+    "main": (main_session_cli.add_parser, main_session_cli.command_main),
     "dispatch": (
         session_message_cli.add_dispatch_parser,
         session_message_cli.command_session_message,
