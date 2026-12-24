@@ -1,8 +1,9 @@
+import io
 import json
 import sys
 
 import pytest
-from orchestration_test_support import file_card
+from orchestration_test_support import file_card, heartbeat_text, valid_card_document
 
 from orchestrator_cli import __main__ as orchestrator_main
 from orchestrator_cli import peer_messenger
@@ -85,3 +86,22 @@ def test_a_detached_orchestrator_no_longer_reaches_the_main_session(
 def test_a_session_cannot_front_itself(speak_as, capsys):
     assert speak_as(ORCHESTRATOR, "main", "attach", ORCHESTRATOR) == 1
     assert "its own main session" in capsys.readouterr().err
+
+
+def test_a_card_and_heartbeat_filed_to_a_tab_name_reach_the_orchestrators_round(
+    speak_as, monkeypatch, capsys
+):
+    tab_name = "avatar"
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(valid_card_document())))
+    speak_as("Angra", "decision", "file", "--to", tab_name)
+    identifier = capsys.readouterr().out.split()[0]
+    monkeypatch.setattr(sys, "stdin", io.StringIO(heartbeat_text()))
+    assert speak_as("Angra", "heartbeat", "file", "--to", tab_name) == 0
+    escalate = ("--reason", "no-directive", "--missing", "no patch rule")
+    speak_as("Voyager", "decision", "escalate", identifier, *escalate)
+    for spelling in (tab_name, "Voyager"):
+        capsys.readouterr()
+        assert speak_as(ORCHESTRATOR, "round", "--for", spelling) == 0
+        shown = capsys.readouterr().out
+        assert identifier in shown
+        assert "run rebuild" in shown

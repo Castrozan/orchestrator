@@ -12,6 +12,7 @@ from ..multiplexers.current import own_pane
 from ..peer_messenger import (
     PeerAddress,
     notify_after_save,
+    orchestrator_name,
     requester_address,
     sender_name,
 )
@@ -66,7 +67,9 @@ def command_file(arguments: argparse.Namespace, decision_directory: Path) -> int
     require_unreleased_filer()
     document = read_card_document(arguments.card)
     requester = sender_name(arguments.sender)
-    author = CardAuthor(requester, own_pane(), arguments.reply_host, arguments.to)
+    author = CardAuthor(
+        requester, own_pane(), arguments.reply_host, orchestrator_name(arguments.to)
+    )
     card = new_decision_card(document, author)
     saved_path = save_record(decision_directory, card["id"], card)
     print(card["id"])
@@ -96,6 +99,8 @@ def command_list(arguments: argparse.Namespace, decision_directory: Path) -> int
     if arguments.since_hours is not None:
         since = datetime.now(timezone.utc) - timedelta(hours=arguments.since_hours)
         cutoff = since.isoformat(timespec="seconds")
+    if arguments.orchestrator:
+        arguments.orchestrator = orchestrator_name(arguments.orchestrator)
     for card in all_cards(decision_directory):
         if card_matches(card, arguments, cutoff):
             print(summary_row(card))

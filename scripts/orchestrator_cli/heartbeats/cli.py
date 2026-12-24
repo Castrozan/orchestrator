@@ -12,6 +12,7 @@ from ..peer_messenger import (
     PeerAddress,
     PeerMessageFailure,
     notify_after_save,
+    orchestrator_name,
     sender_name,
 )
 from ..record_store import load_record, save_record, state_directory
@@ -102,8 +103,9 @@ def command_file(arguments: argparse.Namespace, directory: Path) -> int:
     requester = sender_name(arguments.sender)
     pane = own_pane()
     name = heartbeat_name(" ".join(filter(None, [requester, pane])))
-    author = HeartbeatAuthor(name, requester, pane, arguments.reply_host, arguments.to)
-    entry = indexed_entry(arguments.to, author, heartbeat)
+    orchestrator = orchestrator_name(arguments.to)
+    author = HeartbeatAuthor(name, requester, pane, arguments.reply_host, orchestrator)
+    entry = indexed_entry(orchestrator, author, heartbeat)
     author = replace(author, name=entry["name"])
     record = published_heartbeat(
         heartbeat, author, previous_state(directory, author.name)

@@ -8,6 +8,7 @@ from ..peer_messenger import (
     PeerAddress,
     PeerMessageFailure,
     notify_peer,
+    orchestrator_name,
     sender_name,
 )
 from .links import (
@@ -68,13 +69,14 @@ def command_attach(arguments: argparse.Namespace) -> int:
 
 
 def command_detach(arguments: argparse.Namespace) -> int:
-    main_session = main_session_of(arguments.orchestrator)
+    orchestrator = orchestrator_name(arguments.orchestrator)
+    main_session = main_session_of(orchestrator)
     if main_session is None:
-        raise InvalidPeerDocument(f"{arguments.orchestrator} has no main session")
-    unlink(arguments.orchestrator)
-    print(f"detached {arguments.orchestrator} from {main_session}")
+        raise InvalidPeerDocument(f"{orchestrator} has no main session")
+    unlink(orchestrator)
+    print(f"detached {orchestrator} from {main_session}")
     notify_peer(
-        PeerAddress(arguments.orchestrator),
+        PeerAddress(orchestrator),
         sender_name(None),
         f"{main_session} is no longer your main session: Lucas talks to you directly.",
     )

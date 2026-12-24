@@ -8,7 +8,7 @@ from pathlib import Path
 from ..heartbeats.records import HANDED_OVER_STATE
 from ..heartbeats.session_index import entries_of, is_open
 from ..ledger.entries import open_asks
-from ..peer_messenger import PeerMessageFailure, sender_name
+from ..peer_messenger import PeerMessageFailure, named_orchestrator
 from ..record_store import all_records, state_directory
 from .rendering import rendered_round
 
@@ -68,7 +68,7 @@ def closed_sessions(orchestrator: str) -> set[str]:
 
 def command_round(arguments: argparse.Namespace) -> int:
     try:
-        orchestrator = arguments.orchestrator or sender_name(None)
+        orchestrator = named_orchestrator(arguments.orchestrator)
     except PeerMessageFailure as failure:
         print(f"orchestrator round: {failure}", file=sys.stderr)
         return 1

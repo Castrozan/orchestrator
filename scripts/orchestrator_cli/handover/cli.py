@@ -24,7 +24,7 @@ from ..peer_messenger import (
     PeerAddress,
     PeerMessageFailure,
     notify_peer,
-    sender_name,
+    named_orchestrator,
 )
 from ..record_store import all_records, save_record, state_directory
 from ..releases.released_sessions import (
@@ -187,7 +187,7 @@ def take_back(arguments: argparse.Namespace, orchestrator: str) -> None:
 
 def command_handover(arguments: argparse.Namespace) -> int:
     try:
-        orchestrator = arguments.orchestrator or sender_name(None)
+        orchestrator = named_orchestrator(arguments.orchestrator)
         if arguments.take_back:
             take_back(arguments, orchestrator)
         else:
