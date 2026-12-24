@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..document_fields import InvalidPeerDocument, current_timestamp
-from ..peer_messenger import PeerAddress, peer_record
+from ..peer_messenger import PeerAddress, peer_record, recorded_name
 from ..record_store import all_records, save_record, state_directory
 
 
@@ -19,7 +19,7 @@ def live_session_name(target: str) -> str:
     agent = peer_record(target)
     if agent is None:
         raise InvalidPeerDocument(f"a2a list shows no live session {target}")
-    return agent.get("servant") or agent.get("name") or target
+    return recorded_name(agent, target)
 
 
 def link(orchestrator: str, main_session: str) -> None:

@@ -8,7 +8,7 @@ from pathlib import Path
 from ..document_fields import InvalidPeerDocument
 from ..multiplexers.current import current_multiplexer
 from ..multiplexers.port import UNKNOWN_STATUS
-from ..peer_messenger import PeerMessageFailure, sender_name
+from ..peer_messenger import PeerMessageFailure, named_orchestrator
 from .session_index import (
     closed_entry,
     entries_of,
@@ -83,7 +83,7 @@ def command_close(arguments: argparse.Namespace, orchestrator: str) -> int:
 
 def command_index(arguments: argparse.Namespace) -> int:
     try:
-        orchestrator = arguments.orchestrator or sender_name(None)
+        orchestrator = named_orchestrator(arguments.orchestrator)
         return arguments.handler(arguments, orchestrator)
     except (InvalidPeerDocument, PeerMessageFailure) as failure:
         print(f"orchestrator {arguments.command}: {failure}", file=sys.stderr)

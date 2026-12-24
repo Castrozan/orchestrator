@@ -81,6 +81,21 @@ def peer_record(target: str, host: str | None = None) -> dict | None:
     return None
 
 
+def recorded_name(agent: dict | None, target: str) -> str:
+    return (agent or {}).get("servant") or (agent or {}).get("name") or target
+
+
+def orchestrator_name(target: str) -> str:
+    try:
+        return recorded_name(peer_record(target), target)
+    except PeerMessageFailure:
+        return target
+
+
+def named_orchestrator(target: str | None) -> str:
+    return orchestrator_name(target) if target else sender_name(None)
+
+
 def peer_pane(target: str) -> str | None:
     agent = peer_record(target)
     return agent.get("paneId") if agent else None
