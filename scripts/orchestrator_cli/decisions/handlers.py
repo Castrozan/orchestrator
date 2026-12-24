@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ..document_fields import InvalidPeerDocument
+from ..main_session.links import main_session_of
 from ..multiplexers.current import own_pane
 from ..peer_messenger import (
     PeerAddress,
@@ -117,9 +118,18 @@ def command_escalate(arguments: argparse.Namespace, decision_directory: Path) ->
         arguments.reason,
         arguments.missing,
     )
-    save_record(decision_directory, card["id"], card)
+    saved_path = save_record(decision_directory, card["id"], card)
     print(rendered_card(card))
-    return 0
+    main_session = main_session_of(card["orchestrator"])
+    if main_session is None:
+        return 0
+    return notify_after_save(
+        lambda: sender_name(None),
+        main_session,
+        f"Decision {card['id']} waits for Lucas: {card['question']} Show it to him "
+        f'with `orchestrator round --for "{card["orchestrator"]}"`.',
+        saved_path,
+    )
 
 
 def command_answer(arguments: argparse.Namespace, decision_directory: Path) -> int:

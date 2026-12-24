@@ -59,6 +59,19 @@ Use `orchestrator decision file --help` for the JSON fields. A heartbeat reports
 session can advance. A decision card records a specific choice, its consequences, and what
 waits for an answer.
 
+## Keep the human's session apart
+
+Run these in the session the human talks to, with the orchestrator's `a2a` name:
+
+```sh
+orchestrator main attach coordinator
+orchestrator ledger ask --for coordinator --words "Ship the billing change"
+orchestrator round --for coordinator
+```
+
+Escalated cards then notify that session, and the orchestrator hands up results with `orchestrator main tell`.
+Heartbeats and workspace events stay with the orchestrator. `orchestrator main detach` ends it.
+
 ## Agent skills
 
 Load the [orchestrate skill](skills/orchestrate/SKILL.md) in your agent harness for guidance on

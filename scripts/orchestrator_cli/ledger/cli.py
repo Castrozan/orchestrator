@@ -5,7 +5,13 @@ import sys
 from pathlib import Path
 
 from ..document_fields import InvalidPeerDocument
-from ..peer_messenger import PeerMessageFailure, notify_peer, sender_name
+from ..main_session.links import live_session_name
+from ..peer_messenger import (
+    PeerAddress,
+    PeerMessageFailure,
+    notify_peer,
+    sender_name,
+)
 from ..record_store import all_records, load_record, save_record, state_directory
 from ..session_messages.cli import session_address, words_relay_text
 from .entries import (
@@ -36,8 +42,15 @@ def add_parser(subcommands) -> None:
     for kind, help_text in ENTRY_HELP.items():
         entry = commands.add_parser(kind, help=help_text)
         entry.add_argument("--words", required=True, help="Lucas's words, verbatim")
-        entry.add_argument(
+        recipient = entry.add_mutually_exclusive_group()
+        recipient.add_argument(
             "--to", help="the session it concerns; it receives his words now"
+        )
+        recipient.add_argument(
+            "--for",
+            dest="orchestrator",
+            help="in the main session: record it for this orchestrator, which "
+            "receives his words now",
         )
         entry.add_argument(
             "--heartbeats-dir", default=str(state_directory("orchestrator-heartbeats"))
@@ -57,15 +70,20 @@ def add_parser(subcommands) -> None:
 
 
 def command_record(arguments: argparse.Namespace) -> int:
-    orchestrator = sender_name(None)
+    sender = sender_name(None)
+    if arguments.orchestrator:
+        orchestrator = live_session_name(arguments.orchestrator)
+        address = PeerAddress(orchestrator)
+    else:
+        orchestrator = sender
+        address = arguments.to and session_address(
+            Path(arguments.heartbeats_dir), arguments.to
+        )
     entry = new_entry(arguments.kind, arguments.words, arguments.to, orchestrator)
-    address = arguments.to and session_address(
-        Path(arguments.heartbeats_dir), arguments.to
-    )
     save_record(Path(arguments.dir), entry["id"], entry)
     print(f"recorded {entry['id']}")
     if address:
-        notify_peer(address, orchestrator, words_relay_text(entry["words"]))
+        notify_peer(address, sender, words_relay_text(entry["words"]))
         print(f"relayed to {address}")
     return 0
 
