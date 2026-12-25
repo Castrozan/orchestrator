@@ -142,7 +142,13 @@ def escalated_card(card: dict, reason: str, missing: str) -> dict:
 
 
 def answered_card(
-    card: dict, choice: str, rationale: str, decided_by: str, directive: str | None
+    card: dict,
+    choice: str,
+    rationale: str,
+    decided_by: str,
+    *,
+    directive: str | None,
+    human_words: str | None,
 ) -> dict:
     require_state(card, (OPEN_STATE, ESCALATED_STATE))
     answer = {
@@ -153,6 +159,8 @@ def answered_card(
     }
     if directive:
         answer["directive"] = directive
+    if human_words:
+        answer["human_words"] = required_text(human_words, "the human's words")
     return {**card, "state": ANSWERED_STATE, "answer": answer}
 
 

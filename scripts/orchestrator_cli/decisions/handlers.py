@@ -136,11 +136,20 @@ def command_answer(arguments: argparse.Namespace, decision_directory: Path) -> i
     card = load_record(decision_directory, arguments.identifier)
     if arguments.by == "orchestrator":
         directives = active_identifiers(Path(arguments.user_model))
-        require_orchestrator_authority(card, arguments.directive, directives)
-    elif arguments.directive:
-        raise InvalidPeerDocument("--directive applies only to orchestrator decisions")
+        require_orchestrator_authority(
+            card, arguments.directive, directives, arguments.human_said
+        )
+    elif arguments.directive or arguments.human_said:
+        raise InvalidPeerDocument(
+            "--directive and --human-said apply only to orchestrator decisions"
+        )
     card = answered_card(
-        card, arguments.choice, arguments.rationale, arguments.by, arguments.directive
+        card,
+        arguments.choice,
+        arguments.rationale,
+        arguments.by,
+        directive=arguments.directive,
+        human_words=arguments.human_said,
     )
     return save_and_notify(arguments, decision_directory, card, requester_address(card))
 

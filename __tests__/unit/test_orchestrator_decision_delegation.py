@@ -81,7 +81,7 @@ def test_the_orchestrator_decides_only_by_citing_an_active_directive(
         {"human_only": ["ril-verdict"]},
     ],
 )
-def test_a_human_only_card_refuses_the_orchestrator_even_under_a_directive(
+def test_a_human_only_card_takes_the_orchestrators_signature_only_on_the_humans_words(
     monkeypatch, tmp_path, capsys, notifications, user_model, overrides
 ):
     _, identifier = file_card(
@@ -90,7 +90,13 @@ def test_a_human_only_card_refuses_the_orchestrator_even_under_a_directive(
     cited = ["--user-model", str(user_model), "--directive", "U-001"]
     assert answer(monkeypatch, tmp_path, identifier, "orchestrator", *cited) == 1
     assert "is the human's" in capsys.readouterr().err
-    assert answer(monkeypatch, tmp_path, identifier, "human") == 0
+    quoted = [*cited, "--human-said", "merge everything"]
+    assert answer(monkeypatch, tmp_path, identifier, "human", *quoted) == 1
+    assert answer(monkeypatch, tmp_path, identifier, "orchestrator", *quoted) == 0
+    recorded = stored_card(tmp_path, identifier)["answer"]
+    assert recorded["decided_by"] == "orchestrator"
+    assert recorded["human_words"] == "merge everything"
+    assert 'on the human\'s words "merge everything"' in notifications[-1][2]
 
 
 def test_an_escalated_card_is_kept_with_its_reason_and_only_the_human_closes_it(

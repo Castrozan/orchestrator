@@ -11,6 +11,7 @@ HUMAN_ONLY_REASONS = (
     "money",
     "data-loss",
 )
+QUOTE_THE_HUMAN = "if the human's own words release it, quote them with --human-said"
 
 
 def validated_human_only(document: dict) -> list[str]:
@@ -31,16 +32,27 @@ def human_only_grounds(card: dict) -> list[str]:
 
 
 def require_orchestrator_authority(
-    card: dict, directive: str | None, active_directives: set[str]
+    card: dict,
+    directive: str | None,
+    active_directives: set[str],
+    human_words: str | None,
 ) -> None:
+    if directive and directive not in active_directives:
+        raise InvalidPeerDocument(f"{directive} is not an active USER.md directive")
+    if human_words:
+        return
     grounds = human_only_grounds(card)
     if grounds:
         raise InvalidPeerDocument(
-            f"decision {card['id']} is the human's: {', '.join(grounds)}"
+            f"decision {card['id']} is the human's: {', '.join(grounds)}; "
+            f"{QUOTE_THE_HUMAN}"
         )
     if card["state"] != "open":
-        raise InvalidPeerDocument(f"decision {card['id']} was escalated to the human")
-    if directive not in active_directives:
         raise InvalidPeerDocument(
-            "an orchestrator decision must cite an active USER.md directive with --directive"
+            f"decision {card['id']} was escalated to the human; {QUOTE_THE_HUMAN}"
+        )
+    if not directive:
+        raise InvalidPeerDocument(
+            "an orchestrator decision must cite an active USER.md directive with "
+            "--directive or quote the human's words with --human-said"
         )
