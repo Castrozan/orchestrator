@@ -47,10 +47,19 @@ def escalation_sentence(escalation: dict) -> str:
     )
 
 
-def answer_sentence(answer: dict) -> str:
+def signature(answer: dict) -> str:
     cited = f" under {answer['directive']}" if "directive" in answer else ""
+    quoted = (
+        f' on the human\'s words "{answer["human_words"]}"'
+        if "human_words" in answer
+        else ""
+    )
+    return f"{answer['decided_by']}{cited}{quoted}"
+
+
+def answer_sentence(answer: dict) -> str:
     return (
-        f"Decided by {answer['decided_by']}{cited}: {answer['choice']}, "
+        f"Decided by {signature(answer)}: {answer['choice']}, "
         f"because {sentence(answer['rationale'])}"
     )
 
@@ -121,7 +130,7 @@ def notification_text(card: dict) -> str:
     if card["state"] == "answered":
         answer = card["answer"]
         return (
-            f"decision {card['id']} answered by {answer['decided_by']}: "
+            f"decision {card['id']} answered by {signature(answer)}: "
             f"{answer['choice']}. Rationale: {answer['rationale']}. "
             f"Full card: {show_command}"
         )

@@ -11,12 +11,8 @@ def decided_by(card: dict, decider: str) -> bool:
     return card.get("answer", {}).get("decided_by") == decider
 
 
-def escalation_answered_by_human(card: dict) -> bool:
-    return (
-        card["state"] == "answered"
-        and "escalation" in card
-        and decided_by(card, "human")
-    )
+def escalation_settled_by_the_human(card: dict) -> bool:
+    return card["state"] == "answered" and "escalation" in card
 
 
 def learning_event_kind(card: dict) -> str | None:
@@ -24,7 +20,7 @@ def learning_event_kind(card: dict) -> str | None:
         return None
     kinds = (
         ("override", card["state"] == "overridden"),
-        ("escalation", escalation_answered_by_human(card)),
+        ("escalation", escalation_settled_by_the_human(card)),
         ("deviation", bool(card.get("deviations"))),
     )
     return next((kind for kind, applies in kinds if applies), None)

@@ -71,8 +71,18 @@ def add_answer_parsers(commands) -> None:
     answer_command.add_argument("identifier")
     answer_command.add_argument("--choice", required=True)
     answer_command.add_argument("--rationale", required=True)
-    answer_command.add_argument("--by", required=True, choices=DECIDERS)
+    answer_command.add_argument(
+        "--by",
+        required=True,
+        choices=DECIDERS,
+        help="who picked this option; human only when the human named it",
+    )
     answer_command.add_argument("--directive", help="USER.md directive id it applies")
+    answer_command.add_argument(
+        "--human-said",
+        help="the human's own words that leave this card to the orchestrator, verbatim; "
+        "required to decide a human-only, irreversible or escalated card",
+    )
     answer_command.add_argument("--user-model", default=str(default_user_model_path()))
     add_sender_argument(answer_command)
     answer_command.set_defaults(handler=command_answer)
