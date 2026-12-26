@@ -1,0 +1,8 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "orchestrator",
+  "version": "0.1.0",
+  "description": "Coordinate agent sessions with briefs, heartbeats, and decision cards.",
+  "author": { "name": "Castrozan", "url": "https://github.com/Castrozan" },
+  "repository": "https://github.com/Castrozan/orchestrator"
+}
