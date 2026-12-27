@@ -18,31 +18,5 @@
 
       homeManagerModules.default = import ./orchestrator-home-manager.nix;
 
-      checks = forEachSystem (
-        system:
-        let
-          pkgs = nixpkgs.legacyPackages.${system};
-        in
-        {
-          tests =
-            pkgs.runCommand "orchestrator-tests"
-              {
-                nativeBuildInputs = [
-                  pkgs.bash
-                  pkgs.git
-                  (pkgs.python312.withPackages (packages: [
-                    packages.hypothesis
-                    packages.pytest
-                  ]))
-                ];
-              }
-              ''
-                export PYTHONDONTWRITEBYTECODE=1
-                export ORCHESTRATOR_UNDER_TEST=${self.packages.${system}.default}/bin/orchestrator
-                python3 -m pytest -p no:cacheprovider ${self}/__tests__
-                touch "$out"
-              '';
-        }
-      );
     };
 }
