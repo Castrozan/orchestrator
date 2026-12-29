@@ -4,8 +4,6 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
-from .directives import Directive
-
 GIT_TIMEOUT_SECONDS = 60
 PIN_COMMIT_PREFIX = "docs(user-model): record "
 
@@ -81,12 +79,12 @@ def push_pin(superproject: Path) -> None:
     git(superproject, "push", "-q", "origin", "HEAD:main")
 
 
-def published_change(user_model: Path, change: Callable[[], Directive]) -> Directive:
+def published_change(user_model: Path, change: Callable[[], str]) -> str:
     repository = Path(git(user_model.parent, "rev-parse", "--show-toplevel")).resolve()
     refresh_checkout(repository)
     previous_text = user_model.read_text(encoding="utf-8")
-    directive = change()
-    message = f"docs(user-model): record {directive.identifier}"
+    identifiers = change()
+    message = f"{PIN_COMMIT_PREFIX}{identifiers}"
     try:
         commit_and_push(repository, user_model, message)
     except UserModelPublicationFailure:
@@ -96,12 +94,12 @@ def published_change(user_model: Path, change: Callable[[], Directive]) -> Direc
         superproject = pin_in_superproject(repository, message)
     except UserModelPublicationFailure as failure:
         raise UserModelPublicationFailure(
-            f"{directive.identifier} is pushed but not pinned, so do not add it "
+            f"{identifiers} is pushed but not pinned, so do not add it "
             f"again: {failure}"
         ) from failure
     if superproject is not None:
-        publish_pin(superproject, directive.identifier)
-    return directive
+        publish_pin(superproject, identifiers)
+    return identifiers
 
 
 def publish_pin(superproject: Path, identifier: str) -> None:

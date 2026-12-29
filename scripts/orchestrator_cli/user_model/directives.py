@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import re
 from dataclasses import dataclass, replace
@@ -10,8 +11,9 @@ from ..document_fields import InvalidPeerDocument
 
 DIRECTIVE_KINDS = ("Always", "Never", "Prefer")
 FIELD_SEPARATOR = " · "
+KEPT_IN = "kept in "
 DIRECTIVE_LINE_PATTERN = re.compile(
-    r"^- (?P<identifier>U-\d{3,}) · (?P<status>active|superseded by U-\d{3,}) · "
+    r"^- (?P<identifier>U-\d{3,}) · (?P<status>active|superseded by U-\d{3,}|kept in [^·]+?) · "
     r"(?P<recorded>\d{4}-\d{2}-\d{2}) · scope: (?P<scope>[^·]+?) · "
     r"(?P<kind>Always|Never|Prefer) (?P<rule>[^·]+?) · source: (?P<source>.+)$"
 )
@@ -30,6 +32,16 @@ class Directive:
     @property
     def active(self) -> bool:
         return self.status == "active"
+
+    @property
+    def in_force(self) -> bool:
+        return self.active or self.status.startswith(KEPT_IN)
+
+    @property
+    def lost_its_home(self) -> bool:
+        if not self.status.startswith(KEPT_IN):
+            return False
+        return not Path(self.status.removeprefix(KEPT_IN)).expanduser().exists()
 
     def line(self) -> str:
         return FIELD_SEPARATOR.join(
@@ -68,7 +80,7 @@ def read_directives(path: Path) -> list[Directive]:
 
 def active_identifiers(path: Path) -> set[str]:
     return {
-        directive.identifier for directive in read_directives(path) if directive.active
+        directive.identifier for directive in read_directives(path) if directive.in_force
     }
 
 
@@ -100,35 +112,76 @@ def new_directive(
     )
 
 
-def rewritten_text(text: str, changed: dict[str, Directive], added: Directive) -> str:
+def rewritten_text(text: str, changed: dict[str, Directive]) -> str:
     lines = []
     for line in text.rstrip("\n").splitlines():
         match = DIRECTIVE_LINE_PATTERN.match(line)
         identifier = match["identifier"] if match else None
         lines.append(changed[identifier].line() if identifier in changed else line)
-    return "\n".join([*lines, added.line()]) + "\n"
+    return "\n".join(lines) + "\n"
 
 
 def append_directive(path: Path, directive_fields: dict) -> Directive:
     text = path.read_text(encoding="utf-8")
     added = new_directive(parsed_directives(text), **directive_fields)
-    path.write_text(rewritten_text(text, {}, added), encoding="utf-8")
+    path.write_text(f"{rewritten_text(text, {})}{added.line()}\n", encoding="utf-8")
     return added
 
 
-def supersede_directive(
-    path: Path, identifier: str, directive_fields: dict
+def identifiers_with_a_law(path: Path) -> set[str]:
+    laws = path.with_name("LAWS.json")
+    if not laws.is_file():
+        return set()
+    return {law["correction"] for law in json.loads(laws.read_text(encoding="utf-8"))}
+
+
+def retired_directives(
+    path: Path, directives: list[Directive], identifiers: list[str], status: str
+) -> dict[str, Directive]:
+    active = {each.identifier: each for each in directives if each.active}
+    with_a_law = identifiers_with_a_law(path)
+    for identifier in identifiers:
+        if identifier not in active:
+            raise InvalidPeerDocument(f"{identifier} is not an active directive")
+        if identifier in with_a_law:
+            raise InvalidPeerDocument(
+                f"{identifier} carries a law in LAWS.json, which would stop refusing; "
+                "a law ends only on the human's words"
+            )
+    return {each: replace(active[each], status=status) for each in identifiers}
+
+
+def supersede_directives(
+    path: Path, identifiers: list[str], directive_fields: dict
 ) -> Directive:
     text = path.read_text(encoding="utf-8")
     directives = parsed_directives(text)
-    current = {directive.identifier: directive for directive in directives}.get(
-        identifier
-    )
-    if current is None or not current.active:
-        raise InvalidPeerDocument(f"{identifier} is not an active directive")
     added = new_directive(directives, **directive_fields)
-    retired = replace(current, status=f"superseded by {added.identifier}")
+    retired = retired_directives(
+        path, directives, identifiers, f"superseded by {added.identifier}"
+    )
     path.write_text(
-        rewritten_text(text, {identifier: retired}, added), encoding="utf-8"
+        f"{rewritten_text(text, retired)}{added.line()}\n", encoding="utf-8"
     )
     return added
+
+
+def status_of_home(home: str, directives: list[Directive]) -> str:
+    if any(each.identifier == home and each.active for each in directives):
+        return f"superseded by {home}"
+    path = Path(home).expanduser().resolve()
+    if not path.is_file():
+        raise InvalidPeerDocument(f"{home} is neither an active directive nor a file")
+    if path.is_relative_to(Path.home()):
+        return f"{KEPT_IN}~/{path.relative_to(Path.home())}"
+    return f"{KEPT_IN}{path}"
+
+
+def merge_directives(path: Path, identifiers: list[str], home: str) -> None:
+    if home in identifiers:
+        raise InvalidPeerDocument(f"{home} cannot merge into itself")
+    text = path.read_text(encoding="utf-8")
+    directives = parsed_directives(text)
+    status = status_of_home(home, directives)
+    retired = retired_directives(path, directives, identifiers, status)
+    path.write_text(rewritten_text(text, retired), encoding="utf-8")
