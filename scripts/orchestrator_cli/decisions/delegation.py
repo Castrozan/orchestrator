@@ -6,7 +6,7 @@ HUMAN_ONLY_REASONS = (
     "secret",
     "ril-verdict",
     "goal-launch",
-    "herdr-server-activation",
+    "rex-restart",
     "outward-publication",
     "money",
     "data-loss",

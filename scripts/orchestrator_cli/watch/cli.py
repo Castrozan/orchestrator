@@ -29,7 +29,7 @@ def add_parser(subcommands) -> None:
     watch.add_argument(
         "--workspace",
         required=True,
-        help="the workspace holding the sub-sessions: a herdr workspace id, or a Rex "
+        help="the workspace holding the sub-sessions: a Rex "
         "session id or label",
     )
     watch.add_argument(
